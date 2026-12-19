@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Read Swift version
+        id: swift
+        run: echo "version=$(cat .swift-version)" >> "$GITHUB_OUTPUT"
+
+      - name: Install Swift and the Wasm SDK
+        env:
+          V: ${{ steps.swift.outputs.version }}
+        run: |
+          curl -fsSL "https://download.swift.org/swiftly/linux/swiftly-$(uname -m).tar.gz" | tar zx
+          ./swiftly init --quiet-shell-followup --assume-yes --skip-install
+          . "${SWIFTLY_HOME_DIR:-$HOME/.local/share/swiftly}/env.sh"
+          swiftly install --use "$V"
+          swift sdk install \
+            "https://download.swift.org/swift-$V-release/wasm-sdk/swift-$V-RELEASE/swift-$V-RELEASE_wasm.artifactbundle.tar.gz" \
+            --checksum "$(cat .swift-wasm-sdk-checksum)"
+          echo "$(dirname "$(command -v swift)")" >> "$GITHUB_PATH"
+          echo "${SWIFTLY_BIN_DIR:-$HOME/.local/share/swiftly/bin}" >> "$GITHUB_PATH"
+
+      - name: Native build of the session core
+        run: cd core && swift build
+
+      - name: Build the wasm core
+        run: scripts/build-core.sh
+
+      - name: Install Emscripten and SDL2 (for the play-test engine)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq libsdl2-dev
+          git clone --depth 1 https://github.com/emscripten-core/emsdk.git "$HOME/emsdk"
+          "$HOME/emsdk/emsdk" install "$(cat .emsdk-version)"
+          "$HOME/emsdk/emsdk" activate "$(cat .emsdk-version)"
+
+      - name: Build the play-test engine and fetch Freedoom
+        run: |
+          scripts/build-port.sh
+          scripts/fetch-freedoom.sh
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Typecheck, test, build
+        working-directory: web
+        run: |
+          npm ci
+          npm run check
+          npm run build
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bsp-web
+          path: web/dist

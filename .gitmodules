@@ -1,0 +1,7 @@
+[submodule "BSP-1"]
+	path = BSP-1
+	url = https://github.com/ndease/BSP-1.git
+[submodule "ports/dwasm"]
+	path = ports/dwasm
+	url = https://github.com/GMH-Code/Dwasm.git
+	ignore = dirty

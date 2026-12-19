@@ -1,0 +1,102 @@
+<!doctype html>
+<!--
+  BSP-web play-test page. The editor opens this in an iframe (one per run) and posts:
+    { type: 'start', iwad: Uint8Array, iwadName: string, pwad: Uint8Array, args: string[] }
+  once it has loaded. It then runs the engine (Dwasm: PrBoom+/PrBoomX, GPL-2.0-or-later; see ENGINE-COPYING.txt)
+  with  -iwad /<iwadName> -file /bsp-test.wad <args>  and posts { type: 'exit' } when the
+  player quits. engine.* is built by scripts/build-port.sh; freedoom2.wad comes from
+  scripts/fetch-freedoom.sh (BSD-3-Clause; see FREEDOOM-COPYING.txt).
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>BSP-1 play-test</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #000; color: #ccc; overflow: hidden;
+      font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; }
+    #canvas { display: none; position: absolute; inset: 0; margin: auto; max-width: 100%; max-height: 100%;
+      width: 100%; height: 100%; object-fit: contain; outline: none; border: 0; image-rendering: pixelated; }
+    #status { position: absolute; inset: 0; display: grid; place-content: center; gap: 10px; text-align: center; }
+    #status progress { width: 240px; accent-color: #e8643c; }
+    #log { display: none; position: absolute; inset: 0; margin: 0; padding: 16px; white-space: pre-wrap;
+      overflow: auto; color: #999; }
+  </style>
+</head>
+<body>
+  <div id="status"><div id="status-text">Waiting for the editor…</div><progress id="progress" hidden></progress></div>
+  <pre id="log"></pre>
+  <canvas id="canvas" tabindex="-1" oncontextmenu="event.preventDefault()"></canvas>
+  <script>
+    const canvas = document.getElementById('canvas')
+    const statusBox = document.getElementById('status')
+    const statusText = document.getElementById('status-text')
+    const progress = document.getElementById('progress')
+    const logBox = document.getElementById('log')
+    const lines = []
+    const post = (msg) => parent.postMessage(msg, location.origin)
+
+    function log(text) {
+      lines.push(text)
+      if (lines.length > 400) lines.shift()
+      logBox.textContent = lines.join('\n')
+    }
+
+    function start({ iwad, iwadName, pwad, args }) {
+      const iwadPath = '/' + iwadName.toLowerCase()
+      let pending = 0
+      window.Module = {
+        canvas,
+        arguments: ['-iwad', iwadPath, '-file', '/bsp-test.wad', ...args],
+        // The emitted loader asks for index.*; scripts/build-port.sh names them engine.*.
+        locateFile: (path) => path.replace(/^index\./, 'engine.'),
+        preRun: [() => {
+          FS.writeFile(iwadPath, iwad)
+          FS.writeFile('/bsp-test.wad', pwad)
+        }],
+        print: (...a) => log(a.join(' ')),
+        printErr: (...a) => log(a.join(' ')),
+        setStatus: (text) => {
+          const m = /\((\d+(?:\.\d+)?)\/(\d+)\)/.exec(text || '')
+          progress.hidden = !m
+          if (m) { progress.value = +m[1]; progress.max = +m[2] }
+          if (text) statusText.textContent = text.replace(/\s*\(.*\)$/, '')
+        },
+        monitorRunDependencies: (left) => {
+          pending = Math.max(pending, left)
+          Module.setStatus(left ? `Loading the engine… (${pending - left}/${pending})` : 'Starting…')
+        },
+        // Hooks Dwasm's C code calls (src/WASM/wasm_io.c).
+        hideConsole: () => {
+          statusBox.style.display = 'none'; logBox.style.display = 'none'
+          canvas.style.display = 'block'; canvas.focus()
+        },
+        showConsole: () => {
+          canvas.style.display = 'none'; statusBox.style.display = 'none'
+          logBox.style.display = 'block'; logBox.scrollTop = logBox.scrollHeight
+        },
+        winResized: () => {},
+        captureMouse: () => {
+          if (document.pointerLockElement) return
+          // Rejects when the browser refuses (for example in some embedded views); keyboard play still works.
+          const lock = () => { Promise.resolve(canvas.requestPointerLock?.()).catch(() => {}) }
+          // Browsers only grant pointer lock on a user gesture.
+          canvas.addEventListener('mousedown', lock, { once: true })
+        },
+        softExit: (code) => post({ type: 'exit', code }),
+        onAbort: (what) => post({ type: 'error', message: String(what) }),
+      }
+      window.onerror = (message) => post({ type: 'error', message: String(message) })
+      const s = document.createElement('script')
+      s.src = 'engine.js'
+      s.onerror = () => post({ type: 'error', message: 'The play-test engine is missing: run scripts/build-port.sh' })
+      document.body.appendChild(s)
+    }
+
+    addEventListener('message', (e) => {
+      if (e.origin !== location.origin || e.source !== parent) return
+      if (e.data?.type === 'start' && !window.Module) start(e.data)
+      if (e.data?.type === 'focus') canvas.focus()
+    })
+  </script>
+</body>
+</html>
