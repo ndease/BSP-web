@@ -1,0 +1,15 @@
+node_modules/
+web/dist/
+web/public/bsp-core.wasm
+web/public/bsp1-version.txt
+core/.build/
+core/.swiftpm/
+.DS_Store
+# Local WADs (or symlinks) for development: loaded with ?wad=NAME in dev builds. Never commit WADs.
+web/dev-wads/
+*.wad
+*.WAD
+
+# Play-test engine and IWAD: built by scripts/build-port.sh, fetched by scripts/fetch-freedoom.sh
+web/public/play/*
+!web/public/play/index.html
