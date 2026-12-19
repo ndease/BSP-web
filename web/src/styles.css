@@ -205,3 +205,20 @@ canvas.map, .view3d, .view3d canvas { position: absolute; inset: 0; width: 100%;
 .thing-tile.on .img { border: 1.5px solid var(--accent); }
 .thing-tile.on span { color: var(--accent); }
 .thing-palette > .hint { color: var(--text-faint); font: 9px/1.5 var(--mono); margin-top: 10px; }
+
+/* About (panels/About.tsx) */
+.about { max-width: 460px; line-height: 1.5; font-size: 12.5px; }
+.about p { margin: 0 0 10px; }
+.about a { color: var(--text); }
+.about-title { font-size: 15px; font-weight: 600; }
+.about-links { display: flex; gap: 16px; flex-wrap: wrap; }
+.about-links a { color: var(--accent); }
+.about-build { font-size: 11px; }
+.about .label { margin: 14px 0 6px; }
+.about-credits { margin: 0 0 12px; padding-left: 16px; font-size: 11.5px; color: var(--text-dim); }
+.about-credits li { margin-bottom: 4px; }
+.about-fine { font-size: 10.5px; }
+.statusbar .link { font: inherit; padding: 0; text-decoration: none; }
+.statusbar .link:hover { color: var(--text); text-decoration: underline; }
+.welcome-legal { margin: 14px 0 0; font-size: 10.5px; color: var(--text-faint); }
+.welcome-legal .link { font-size: inherit; padding: 0; color: var(--text-dim); }

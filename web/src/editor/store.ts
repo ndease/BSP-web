@@ -57,7 +57,7 @@ export const ui = {
   /** The 3D paint brush: the last texture picked or sampled. */
   lastTexture: signal<{ name: string; flat: boolean } | null>(null),
 
-  dialog: signal<null | 'door' | 'find' | 'texture' | 'flat' | 'thing' | 'rename' | 'shortcuts' | 'prefabs'>(null),
+  dialog: signal<null | 'door' | 'find' | 'texture' | 'flat' | 'thing' | 'rename' | 'shortcuts' | 'prefabs' | 'about'>(null),
   /** What a texture/flat/thing picker writes to when a name is picked. */
   pickerTarget: signal<null | ((name: string) => void)>(null),
   clipboard: stored<MapFragment | null>('clipboard', null),

@@ -158,6 +158,7 @@ export const actions: Action[] = [
   { id: 'view.gridDown', title: 'Smaller Grid', group: 'View', keys: ['['], run: () => cycleGrid(-1) },
   { id: 'view.gridUp', title: 'Larger Grid', group: 'View', keys: [']'], run: () => cycleGrid(1) },
   { id: 'view.shortcuts', title: 'Keyboard Shortcuts', group: 'View', keys: ['?'], run: () => (ui.dialog.value = 'shortcuts') },
+  { id: 'view.about', title: 'About BSP-1 Web', group: 'View', run: () => (ui.dialog.value = 'about') },
 ]
 
 function nudge(dx: number, dy: number) {

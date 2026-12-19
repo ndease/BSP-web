@@ -9,6 +9,7 @@ import { ui, mode, selection } from '../editor/store'
 import { actions, keyLabel, paste } from '../editor/actions'
 import { Modal, Button, NumberField } from '../components/controls'
 import { pictureURL } from '../canvas/pictures'
+import { About } from './About'
 import { thingColors } from '../theme'
 
 export function Dialogs() {
@@ -23,6 +24,7 @@ export function Dialogs() {
     case 'rename': return <RenameDialog onClose={close} />
     case 'shortcuts': return <Shortcuts onClose={close} />
     case 'prefabs': return <Prefabs onClose={close} />
+    case 'about': return <About onClose={close} />
     default: return null
   }
 }

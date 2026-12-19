@@ -116,3 +116,5 @@ The script moves the submodule, shows the BSP-1 commits picked up, rebuilds the 
 GPL-3.0, same as BSP-1; see `LICENSE`.
 
 The play-test engine is Dwasm (GPL-2.0-or-later; `ports/dwasm/COPYING`). Freedoom is BSD-3-Clause (copied to `web/public/play/FREEDOOM-COPYING.txt`). Both licences ship with the built site, and the play overlay links to them and to the engine's source.
+
+The app's **About** dialog (status bar → GPL-3.0, or View → About) shows the copyright, the GPL notice, a link to the source and these credits. The build ships the licence as `LICENSE.txt`. The source link comes from `git remote get-url origin` at build time; set `BSP_SOURCE_URL` to override it. Until the repository has a remote, the dialog says the source is the repository the site was built from.

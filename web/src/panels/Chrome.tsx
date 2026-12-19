@@ -181,6 +181,7 @@ export function StatusBar() {
       {selection.value.length > 0 && <span class="clickable" onClick={focusSelection}>ZOOM TO SEL</span>}
       <span class={`msg${st.error ? ' err' : ''}`}>{st.text}</span>
       <span class="dim">{s?.undoLabel ? `UNDO ${s.undoLabel.toUpperCase()}` : ''}</span>
+      <button class="link dim" title="About BSP-1 Web: licence, source and credits" onClick={() => (ui.dialog.value = 'about')}>GPL-3.0</button>
       <span class="dim" title="BSP-1 core version this build was compiled from">CORE {bsp1Version.value}</span>
     </footer>
   )

@@ -79,6 +79,7 @@ export function App() {
               </div>
               <p class="hint">Textures and play-testing come from an IWAD: your own (DOOM2.WAD, DOOM.WAD…) or the free Freedoom. Opening an IWAD as the WAD gives you its maps too. Files stay in your browser; nothing is uploaded.</p>
               <button class="link" onClick={() => { setDismissed(true); flash('Press D for the draw tool · ? for shortcuts') }}>Start with the empty room</button>
+              <p class="welcome-legal">© 2026 Nicholas E. Dease · Free software under the GPL-3.0 · <button class="link" onClick={() => (ui.dialog.value = 'about')}>About &amp; licences</button></p>
             </div>
           )}
           {dropping && <div class="dropzone">Drop to open · ⌥-drop to use as IWAD</div>}
