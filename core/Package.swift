@@ -5,7 +5,7 @@ import PackageDescription
 // added to BSP-1 is compiled into the web build unchanged.
 //
 //   BSPSession  Platform-neutral editing session (undo, selection, commands). Depends only on
-//               BSPCore and builds on macOS too, so it is unit-tested natively.
+//               BSPCore and builds natively too (CI checks that); web/tests test it through wasm.
 //   BSPWeb      The WebAssembly module: exports a tiny C ABI and routes JSON commands to the
 //               session. Build with `npm run build:core` (see scripts/build-core.sh).
 let package = Package(
@@ -29,10 +29,6 @@ let package = Package(
                 // A "reactor" module: no main loop; JavaScript calls exported functions.
                 .unsafeFlags(["-Xclang-linker", "-mexec-model=reactor"], .when(platforms: [.wasi])),
             ]
-        ),
-        .testTarget(
-            name: "BSPSessionTests",
-            dependencies: ["BSPSession", .product(name: "BSPCore", package: "BSP-1")]
         ),
     ],
     swiftLanguageModes: [.v5]
