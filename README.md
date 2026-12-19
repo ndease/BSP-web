@@ -117,6 +117,12 @@ scripts/update-bsp1.sh v1.4       # a tag, branch or commit
 
 The script moves the submodule, shows the BSP-1 commits picked up, rebuilds the core and runs the checks. Commit the submodule bump. If the new BSP-1 feature needs UI, see *Adding a feature* in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
+## CI and the live site
+
+`.github/workflows/ci.yml` runs on every pull request and push to `main`. It builds the native and WebAssembly cores, the play-test engine and Freedoom, then runs the checks and builds the site. Each run attaches the built site as a `bsp-web` download.
+
+When a push to `main` passes, the `deploy` job publishes the site to GitHub Pages at **https://ndease.github.io/BSP-web/**. This needs **Settings → Pages → Source: GitHub Actions** turned on once. To try the build at that same `/BSP-web/` path locally, run `npm --prefix web run build`, then start the `pages` entry in `.claude/launch.json`, which serves it at http://localhost:4174/BSP-web/.
+
 ## Licence
 
 GPL-3.0, same as BSP-1; see `LICENSE`.
