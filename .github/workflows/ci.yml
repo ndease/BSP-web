@@ -21,6 +21,11 @@ jobs:
         id: swift
         run: echo "version=$(cat .swift-version)" >> "$GITHUB_OUTPUT"
 
+      # swiftly refuses to finish installing the toolchain on Linux until its system
+      # dependencies are present; the runner image lacks this one.
+      - name: Install Swift's Linux dependencies
+        run: sudo apt-get update && sudo apt-get install -y libcurl4-openssl-dev
+
       - name: Install Swift and the Wasm SDK
         env:
           V: ${{ steps.swift.outputs.version }}
