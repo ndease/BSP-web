@@ -170,6 +170,23 @@ enum Commands {
             return Nothing()
         }
         r.on("prefab.list") { (_: NoArgs, _) in Prefabs.builtIn }
+        // BSP-1: placement R/M (MapFragment.rotate90/mirror), and saveSelectionAsPrefab's
+        // "store centred on the origin, on a 64 grid so it re-snaps cleanly".
+        struct TransformArgs: Codable { var fragment: MapFragment; var op: String }
+        r.on("prefab.transform") { (a: TransformArgs, _) -> MapFragment in
+            var f = a.fragment
+            switch a.op {
+            case "rotate": f.rotate90()
+            case "mirror": f.mirror()
+            case "center":
+                let c = f.bounds.center
+                let dx = -(c.x / 64).rounded() * 64, dy = -(c.y / 64).rounded() * 64
+                for i in f.vertices.indices { f.vertices[i].x += dx; f.vertices[i].y += dy }
+                for i in f.things.indices { f.things[i].x += dx; f.things[i].y += dy }
+            default: throw BridgeError.message("Unknown transform \(a.op)")
+            }
+            return f
+        }
 
         // MARK: Find & replace
         r.on("search.find") { (a: QueryDTO, _) in session.find(try a.query(session)) }

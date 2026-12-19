@@ -95,6 +95,12 @@ If you open an IWAD itself to edit its maps, that IWAD is used for both. An E1M1
 
 The game runs in an overlay. Click it to capture the mouse, press Esc to free the mouse, and click **BACK TO EDITOR** to stop. Each run starts a fresh copy of the engine.
 
+## Prefabs
+
+**MAP → Prefab Library…** lists BSP-1's built-in pieces and your own. Click one and it follows the pointer: **R** rotates, **M** mirrors, a click places it, **⌥-click** places another, and **Esc** cancels. **⌘V** picks up the clipboard the same way.
+
+To make your own, select sectors, lines or things and choose **Save Selection as Prefab…** (MAP menu, the map's right-click menu, or the library's SAVE SELECTION button). Your prefabs are kept in this browser's storage. Use **EXPORT** in the library to back them up as a JSON file and **IMPORT…** to load them in another browser. IMPORT also accepts a prefab `.json` saved by the BSP-1 Mac app.
+
 ## Picking up BSP-1 changes
 
 ```bash

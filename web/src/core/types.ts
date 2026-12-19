@@ -76,7 +76,12 @@ export interface SearchQuery {
 }
 
 /** BSPCore's MapFragment (Codable), used for copy/paste and prefabs. Opaque to the UI. */
-export interface MapFragment { name: string; vertices: Vertex[]; linedefs: Linedef[]; things: Thing[]; [k: string]: unknown }
+export interface MapFragment {
+  name: string; vertices: Vertex[]; linedefs: Linedef[]; things: Thing[]
+  /** A side whose sector is -1 is open: on paste it joins whatever room surrounds it. */
+  sidedefs: Sidedef[]; sectors: unknown[]
+  [k: string]: unknown
+}
 
 export interface ThingDef { type: number; name: string; category: string; radius: number; sprite?: string; doom2Only: boolean }
 export interface Catalog {

@@ -86,6 +86,7 @@ canvas.map, .view3d, .view3d canvas { position: absolute; inset: 0; width: 100%;
 .btn:hover:not(:disabled) { background: var(--key-pressed); }
 .btn.active { color: var(--accent); border-color: var(--accent); }
 .btn:disabled { color: var(--text-faint); cursor: default; }
+.btn.primary:disabled { background: transparent; border-color: var(--hairline); color: var(--text-faint); }
 .link { background: none; border: 0; color: var(--text-dim); text-decoration: underline; cursor: pointer; }
 
 .swatches { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
@@ -222,3 +223,16 @@ canvas.map, .view3d, .view3d canvas { position: absolute; inset: 0; width: 100%;
 .statusbar .link:hover { color: var(--text); text-decoration: underline; }
 .welcome-legal { margin: 14px 0 0; font-size: 10.5px; color: var(--text-faint); }
 .welcome-legal .link { font-size: inherit; padding: 0; color: var(--text-dim); }
+
+/* Prefab library (panels/Dialogs.tsx Prefabs, SavePrefab) */
+.prefab-bar { gap: 6px; margin-bottom: 4px; }
+.prefab-bar .spacer { flex: 1; }
+.prefab-card { position: relative; display: flex; }
+.prefab-card .cell { flex: 1; min-width: 0; }
+.prefab-card .faint { color: var(--text-faint); font-size: 8.5px; }
+.prefab-delete { position: absolute; top: 3px; right: 3px; width: 18px; height: 18px; padding: 0; border: 0; border-radius: 3px; background: rgba(0,0,0,.55); color: var(--text-dim); cursor: pointer; opacity: 0; line-height: 1; }
+.prefab-card:hover .prefab-delete { opacity: 1; }
+.prefab-delete:hover { color: var(--text); background: var(--accent); }
+.save-prefab { display: flex; gap: 12px; align-items: center; margin-bottom: 10px; }
+.save-prefab .img { width: 72px; height: 72px; flex: none; color: var(--text-dim); background: var(--canvas); border: 1px solid var(--hairline); border-radius: 4px; }
+.save-prefab .hint { margin: 0; }

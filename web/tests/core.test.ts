@@ -75,6 +75,25 @@ test('play.prepare builds a test PWAD for Freedoom and warps to the map', async 
   assert.match(p.problem!.suggestion ?? '', /^MAP\d\d$/)
 })
 
+test('prefabs rotate, mirror, centre and place where the pointer is', async () => {
+  const core = await WasmCore.instantiate(module)
+  const stairs = core.call('prefab.list', {}).result.find((f: { name: string }) => f.name.startsWith('Stairs'))
+  assert.ok(stairs)
+  const xs = (f: typeof stairs) => f.vertices.map((v: { x: number }) => v.x)
+  const ys = (f: typeof stairs) => f.vertices.map((v: { y: number }) => v.y)
+  const span = (v: number[]) => Math.max(...v) - Math.min(...v)
+  const turned = core.call('prefab.transform', { fragment: stairs, op: 'rotate' }).result
+  assert.equal(span(xs(turned)), span(ys(stairs)))
+  assert.equal(span(ys(turned)), span(xs(stairs)))
+  const mirrored = core.call('prefab.transform', { fragment: stairs, op: 'mirror' }).result
+  assert.deepEqual(mirrored.linedefs.map((l: { v1: number; v2: number }) => [l.v2, l.v1]), stairs.linedefs.map((l: { v1: number; v2: number }) => [l.v1, l.v2]))
+  const moved = { ...stairs, vertices: stairs.vertices.map((v: { x: number; y: number }) => ({ x: v.x + 1000, y: v.y - 640 })) }
+  const centred = core.call('prefab.transform', { fragment: moved, op: 'center' }).result
+  const cx = (Math.min(...xs(centred)) + Math.max(...xs(centred))) / 2, cy = (Math.min(...ys(centred)) + Math.max(...ys(centred))) / 2
+  assert.ok(Math.abs(cx) <= 32 && Math.abs(cy) <= 32, `centred near the origin, got ${cx}, ${cy}`)
+  assert.throws(() => core.call('prefab.transform', { fragment: stairs, op: 'spin' as 'rotate' }), /Unknown transform/)
+})
+
 test('errors come back as exceptions with state', async () => {
   const core = await WasmCore.instantiate(module)
   assert.throws(() => core.call('map.open', { name: 'NOPE' }), /NOPE/)

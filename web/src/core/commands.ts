@@ -70,6 +70,7 @@ export interface Commands {
   'clip.cut': [None, MapFragment | null]
   'clip.paste': [{ fragment: MapFragment; x: number; y: number; grid?: number }, null]
   'prefab.list': [None, MapFragment[]]
+  'prefab.transform': [{ fragment: MapFragment; op: 'rotate' | 'mirror' | 'center' }, MapFragment]
 
   'search.find': [SearchQuery, number[]]
   'search.replace': [SearchQuery, number]
@@ -106,7 +107,7 @@ export const COMMAND_NAMES = [
   'sector.join', 'sector.gradient', 'sector.step', 'sector.heights', 'sector.light',
   'thing.insert', 'thing.duplicate', 'thing.rotate',
   'door.build', 'door.linkSwitch', 'door.cancelSwitch',
-  'clip.copy', 'clip.cut', 'clip.paste', 'prefab.list',
+  'clip.copy', 'clip.cut', 'clip.paste', 'prefab.list', 'prefab.transform',
   'search.find', 'search.replace',
   'check.run', 'check.renderLimits',
   'res.catalog', 'res.picture', 'res.colormap',

@@ -9,6 +9,7 @@ import { run, state, saveFile, flash } from '../core/core'
 import { ui, selection, mode, snapped, cameraMark, GRID_SIZES, DRAW_SHAPES } from './store'
 import type { EditMode } from '../core/types'
 import { playTest } from '../play/play'
+import { beginPlacement, selectionAsPrefab } from './prefabs'
 
 export interface Action {
   id: string
@@ -45,6 +46,14 @@ export function copySelection(cut = false) {
   else flash('Nothing to copy')
 }
 
+/** ⌘V (BSP-1: pasteFromClipboard): picks up the clipboard as a ghost that follows the pointer. */
+export function pickUpClipboard() {
+  const f = ui.clipboard.value
+  if (!f) { flash('Clipboard is empty'); return }
+  beginPlacement(f)
+}
+
+/** Drops the clipboard straight at a point (context menu "Paste Here"). */
 export function paste(at = ui.cursor.value) {
   const f = ui.clipboard.value
   if (!f) { flash('Clipboard is empty'); return }
@@ -69,6 +78,7 @@ export function pickUpThing(t: number) {
   noteThingType(t)
   ui.show3D.value = false
   ui.drawTool.value = false
+  ui.placement.value = null
   ui.heldThing.value = t
 }
 
@@ -92,7 +102,7 @@ export const actions: Action[] = [
   { id: 'edit.redo', title: 'Redo', group: 'Edit', keys: ['Mod+Shift+z', 'Mod+y'], when: () => !!state.value?.canRedo, run: () => run('edit.redo', {}) },
   { id: 'edit.cut', title: 'Cut', group: 'Edit', keys: ['Mod+x'], when: hasSel, run: () => copySelection(true) },
   { id: 'edit.copy', title: 'Copy', group: 'Edit', keys: ['Mod+c'], when: hasSel, run: () => copySelection() },
-  { id: 'edit.paste', title: 'Paste at Pointer', group: 'Edit', keys: ['Mod+v'], when: () => !!ui.clipboard.value, run: () => paste() },
+  { id: 'edit.paste', title: 'Paste at Pointer', group: 'Edit', keys: ['Mod+v'], when: () => !!ui.clipboard.value, run: pickUpClipboard },
   { id: 'edit.delete', title: 'Delete', group: 'Edit', keys: ['Delete', 'Backspace'], when: hasSel, run: () => run('edit.delete', {}) },
   { id: 'edit.find', title: 'Find & Replace…', group: 'Edit', keys: ['Mod+f'], run: () => (ui.dialog.value = 'find') },
 
@@ -114,7 +124,8 @@ export const actions: Action[] = [
 
   // Map
   { id: 'map.door', title: 'Door Builder…', group: 'Map', keys: ['o', 'Mod+Alt+d'], when: hasSel, run: () => (ui.dialog.value = 'door') },
-  { id: 'map.prefabs', title: 'Prefabs…', group: 'Map', run: () => (ui.dialog.value = 'prefabs') },
+  { id: 'map.prefabs', title: 'Prefab Library…', group: 'Map', run: () => (ui.dialog.value = 'prefabs') },
+  { id: 'map.savePrefab', title: 'Save Selection as Prefab…', group: 'Map', when: hasSel, run: () => { if (selectionAsPrefab()) ui.dialog.value = 'savePrefab' } },
   { id: 'map.nudgeL', title: 'Nudge Left', group: 'Map', keys: ['ArrowLeft'], when: hasSel, run: () => nudge(-1, 0) },
   { id: 'map.nudgeR', title: 'Nudge Right', group: 'Map', keys: ['ArrowRight'], when: hasSel, run: () => nudge(1, 0) },
   { id: 'map.nudgeU', title: 'Nudge Up', group: 'Map', keys: ['ArrowUp'], when: hasSel, run: () => nudge(0, 1) },

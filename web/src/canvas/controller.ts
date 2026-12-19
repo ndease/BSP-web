@@ -7,6 +7,7 @@ import { core, run, map as mapSignal, state, catalog, flash } from '../core/core
 import type { MapData, Point, Rect, ThingDef } from '../core/types'
 import { ui, selection, selectionSet, mode, snapped, cameraMark } from '../editor/store'
 import { insertThing, open3D, paste, copySelection, focusSelection } from '../editor/actions'
+import { placementOffset, selectionAsPrefab, cancelPlacement, rotatePlacement, mirrorPlacement, commitPlacement } from '../editor/prefabs'
 import { contextMenu, type MenuEntry } from '../editor/contextMenu'
 import { playTest } from '../play/play'
 import { C, thingColors, MONO } from '../theme'
@@ -64,7 +65,7 @@ export class MapCanvasController {
       // Redraw whenever anything drawn changes.
       void mapSignal.value; void state.value; void catalog.value
       void ui.gridSize.value; void ui.showTextures.value; void ui.drawTool.value; void ui.drawShape.value
-      void ui.hover.value; void ui.camera3D.value; void ui.heldThing.value; void ui.curvePreview.value; void ui.curve.value
+      void ui.hover.value; void ui.camera3D.value; void ui.heldThing.value; void ui.placement.value; void ui.curvePreview.value; void ui.curve.value
       void ui.ellipseSides.value; void ui.gridCols.value; void ui.gridRows.value
       this.invalidate()
     }))
@@ -465,8 +466,32 @@ export class MapCanvasController {
     ctx.fillText(text, at.x - w / 2, at.y)
   }
 
+  /** The piece being placed, under the pointer: walls solid, open edges dashed, things as dots. */
+  private drawPlacement() {
+    const f = ui.placement.value
+    if (!f) return
+    const ctx = this.ctx, o = placementOffset(f, ui.cursor.value)
+    const at = (p: { x: number; y: number }) => this.toView({ x: p.x + o.x, y: p.y + o.y })
+    ctx.save()
+    ctx.strokeStyle = C.draw
+    for (const l of f.linedefs) {
+      const sides = [l.front, l.back].filter((s): s is number => s !== null && s !== undefined)
+      const open = sides.some((s) => f.sidedefs[s]?.sector === -1)
+      const solid = sides.length < 2
+      ctx.globalAlpha = open && !solid ? 0.55 : 0.95
+      ctx.lineWidth = solid ? 2 : 1.25
+      ctx.setLineDash(open && !solid ? [4, 3] : [])
+      const a = at(f.vertices[l.v1]), b = at(f.vertices[l.v2])
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke()
+    }
+    ctx.setLineDash([]); ctx.globalAlpha = 1; ctx.fillStyle = C.draw
+    for (const t of f.things) { const p = at(t); ctx.beginPath(); ctx.arc(p.x, p.y, 3, 0, Math.PI * 2); ctx.fill() }
+    ctx.restore()
+  }
+
   private drawOverlays(m: MapData) {
     const ctx = this.ctx
+    this.drawPlacement()
     const d = this.drag
     if (d.kind === 'box') {
       const a = this.toView(d.start), b = this.toView(d.current)
@@ -811,7 +836,8 @@ export class MapCanvasController {
   handleKey(e: KeyboardEvent): boolean {
     if (e.key === ' ') { this.spaceDown = true; this.canvas.style.cursor = 'grab'; return true }
     if (e.key === 'Escape') {
-      if (ui.heldThing.value !== null) ui.heldThing.value = null
+      if (ui.placement.value) cancelPlacement()
+      else if (ui.heldThing.value !== null) ui.heldThing.value = null
       else if (state.value?.pendingDoorSwitch) run('door.cancelSwitch', {})
       else if (this.drawPoints.length) this.drawPoints = []
       else if (this.shapeStart) this.shapeStart = null
@@ -820,6 +846,11 @@ export class MapCanvasController {
       else run('sel.none', {})
       this.invalidate()
       return true
+    }
+    if (ui.placement.value && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      const k = e.key.toLowerCase()
+      if (k === 'r') { rotatePlacement(); return true }
+      if (k === 'm') { mirrorPlacement(); return true }
     }
     if (e.key === 'Enter' && ui.drawTool.value && this.drawPoints.length >= 2) { this.commitDraw(false); return true }
     if ((e.key === 'Backspace' || e.key === 'Delete') && ui.drawTool.value && this.drawPoints.length) {
@@ -844,6 +875,7 @@ export class MapCanvasController {
       else flash("Click a line to make it the door's switch · Esc to skip")
       return
     }
+    if (ui.placement.value) { commitPlacement(w, e.altKey); return }   // Alt-click keeps placing
     const held = ui.heldThing.value
     if (held !== null) {
       insertThing(w, held)
@@ -917,7 +949,8 @@ export class MapCanvasController {
         break
       }
       case 'none': {
-        const placing = ui.drawTool.value || ui.heldThing.value !== null
+        const placing = ui.drawTool.value || ui.heldThing.value !== null || !!ui.placement.value
+        if (ui.placement.value) this.invalidate()
         const h = placing ? null : this.hitAt(w)
         if (h !== ui.hover.value) ui.hover.value = h
         this.canvas.style.cursor = placing ? 'crosshair' : this.spaceDown ? 'grab' : this.cameraHit(p) ? 'grab' : ''
@@ -982,6 +1015,7 @@ export class MapCanvasController {
     ui.cursor.value = this.toWorld(this.local(e))
     this.dropThingType = ui.lastThingType.value
     ui.heldThing.value = null
+    ui.placement.value = null
     this.invalidate()
   }
 
@@ -1042,7 +1076,7 @@ export class MapCanvasController {
     sep()
     if (hasSel) { item('Cut', () => copySelection(true)); item('Copy', () => copySelection()) }
     if (ui.clipboard.value) item('Paste Here', () => paste(w))
-    if (hasSel) { sep(); item('Zoom to Selection', focusSelection); item('Delete', () => run('edit.delete', {})) }
+    if (hasSel) { sep(); item('Zoom to Selection', focusSelection); item('Save as Prefab…', () => { if (selectionAsPrefab()) ui.dialog.value = 'savePrefab' }); item('Delete', () => run('edit.delete', {})) }
     sep()
     item('Open 3D View Here', () => open3D(w))
     item('Move 3D Camera Here', () => { ui.camera3D.value = { ...snapped(w), yaw: cameraMark.value.yaw } })

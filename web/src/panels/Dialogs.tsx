@@ -6,10 +6,11 @@ import { useState, useMemo, useEffect, useRef } from 'preact/hooks'
 import { run, catalog, state, core, flash } from '../core/core'
 import type { DoorStyle, MapFragment } from '../core/types'
 import { ui, mode, selection } from '../editor/store'
-import { actions, keyLabel, paste } from '../editor/actions'
+import { actions, keyLabel } from '../editor/actions'
 import { Modal, Button, NumberField } from '../components/controls'
 import { pictureURL } from '../canvas/pictures'
 import { About } from './About'
+import { beginPlacement, fragmentBounds, fragmentSummary, selectionAsPrefab, savePrefab, deletePrefab, exportPrefabs, importPrefabs } from '../editor/prefabs'
 import { thingColors } from '../theme'
 
 export function Dialogs() {
@@ -24,6 +25,7 @@ export function Dialogs() {
     case 'rename': return <RenameDialog onClose={close} />
     case 'shortcuts': return <Shortcuts onClose={close} />
     case 'prefabs': return <Prefabs onClose={close} />
+    case 'savePrefab': return <SavePrefab onClose={close} />
     case 'about': return <About onClose={close} />
     default: return null
   }
@@ -216,32 +218,82 @@ function Shortcuts({ onClose }: { onClose: () => void }) {
   )
 }
 
+/** BSP-1: PrefabBrowser. Click a card to pick it up, then click in the map to drop it. */
 function Prefabs({ onClose }: { onClose: () => void }) {
-  const [list] = useState<MapFragment[]>(() => { try { return core().call('prefab.list', {}).result } catch { return [] } })
+  const [builtIn] = useState<MapFragment[]>(() => { try { return core().call('prefab.list', {}).result } catch { return [] } })
+  const mine = ui.myPrefabs.value
+  const fileRef = useRef<HTMLInputElement>(null)
+  const pick = (f: MapFragment) => { beginPlacement(f); onClose() }
+  const card = (f: MapFragment, own: boolean) => (
+    <div key={(own ? 'mine:' : 'builtin:') + f.name} class="prefab-card">
+      <button class="cell" title={`Pick up ${f.name}, then click in the map to place it`} onClick={() => pick(f)}>
+        <FragmentThumb f={f} />
+        <span class="mono">{f.name}</span>
+        <span class="mono faint">{fragmentSummary(f)}</span>
+      </button>
+      {own && <button class="prefab-delete" title={`Delete ${f.name}`} onClick={() => deletePrefab(f.name)}>×</button>}
+    </div>
+  )
   return (
-    <Modal title="PREFABS" onClose={onClose}>
-      <p class="hint">Places the piece at the pointer. Walls use your current default textures.</p>
-      <div class="grid-picker small">
-        {list.map((f) => (
-          <button key={f.name} class="cell" onClick={() => { ui.clipboard.value = f; paste(); onClose() }}>
-            <FragmentThumb f={f} /><span class="mono">{f.name}</span>
-          </button>
-        ))}
+    <Modal title="PREFABS" onClose={onClose} wide>
+      <div class="row prefab-bar">
+        <Button primary disabled={!selection.value.length} onClick={() => { if (selectionAsPrefab()) ui.dialog.value = 'savePrefab' }}>+ SAVE SELECTION</Button>
+        <span class="spacer" />
+        <Button onClick={() => fileRef.current?.click()}>IMPORT…</Button>
+        <Button disabled={!mine.length} onClick={exportPrefabs}>EXPORT</Button>
+        <input ref={fileRef} type="file" accept=".json,application/json" hidden
+          onChange={(e) => { const i = e.target as HTMLInputElement; const f = i.files?.[0]; if (f) void importPrefabs(f); i.value = '' }} />
       </div>
+      <p class="hint">Click a prefab, then click in the map to place it · R rotate · M mirror · ⌥-click places more · Esc cancels. Walls use your current default textures; dashed edges join whatever room you drop them into.</p>
+      <div class="label">MINE · {mine.length}</div>
+      {mine.length
+        ? <div class="grid-picker small">{mine.map((f) => card(f, true))}</div>
+        : <p class="hint">Select sectors and press SAVE SELECTION to build your own kit. Saved prefabs stay in this browser; EXPORT backs them up.</p>}
+      <div class="label">BUILT-IN · {builtIn.length}</div>
+      <div class="grid-picker small">{builtIn.map((f) => card(f, false))}</div>
     </Modal>
   )
 }
 
+/** BSP-1: saveSelectionAsPrefab's name prompt. */
+function SavePrefab({ onClose }: { onClose: () => void }) {
+  const [f] = useState(() => selectionAsPrefab())
+  const [name, setName] = useState(() => (mode.value === 'sectors' && selection.value.length === 1 ? 'Room' : ''))
+  const ref = useRef<HTMLInputElement>(null)
+  useEffect(() => { ref.current?.focus(); ref.current?.select() }, [])
+  if (!f) { onClose(); return null }
+  const save = () => { savePrefab(f, name); onClose() }
+  return (
+    <Modal title="SAVE AS PREFAB" onClose={onClose}>
+      <div class="save-prefab">
+        <FragmentThumb f={f} />
+        <p class="hint">{fragmentSummary(f)}. Open edges will join whatever room you drop it into.</p>
+      </div>
+      <input ref={ref} class="search" placeholder="Prefab name" value={name}
+        onInput={(e) => setName((e.target as HTMLInputElement).value)}
+        onKeyDown={(e) => { e.stopPropagation(); if (e.key === 'Enter') save(); if (e.key === 'Escape') onClose() }} />
+      <div class="row end"><Button onClick={onClose}>CANCEL</Button><Button primary onClick={save}>SAVE</Button></div>
+    </Modal>
+  )
+}
+
+/** BSP-1: FragmentPreview. Solid walls bright, open edges dashed, two-sided lines dim, things as dots. */
 function FragmentThumb({ f }: { f: MapFragment }) {
-  const xs = f.vertices.map((v) => v.x), ys = f.vertices.map((v) => v.y)
-  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys)
-  const s = 56 / Math.max(maxX - minX, maxY - minY, 1)
+  const b = fragmentBounds(f)
+  const s = 56 / Math.max(b.maxX - b.minX, b.maxY - b.minY, 1)
+  const ox = (56 - (b.maxX - b.minX) * s) / 2, oy = (56 - (b.maxY - b.minY) * s) / 2
+  const X = (x: number) => ox + (x - b.minX) * s, Y = (y: number) => oy + (b.maxY - y) * s
   return (
     <svg class="img" viewBox="-4 -4 64 64">
       {f.linedefs.map((l, i) => {
-        const a = f.vertices[l.v1], b = f.vertices[l.v2]
-        return <line key={i} x1={(a.x - minX) * s} y1={(maxY - a.y) * s} x2={(b.x - minX) * s} y2={(maxY - b.y) * s} stroke="currentColor" stroke-width="1.5" />
+        const a = f.vertices[l.v1], c = f.vertices[l.v2]
+        const sides = [l.front, l.back].filter((x): x is number => x !== undefined && x !== null)
+        const solid = sides.length < 2
+        const open = !solid && sides.some((x) => f.sidedefs?.[x]?.sector === -1)
+        return <line key={i} x1={X(a.x)} y1={Y(a.y)} x2={X(c.x)} y2={Y(c.y)} stroke="currentColor"
+          stroke-width={solid ? 1.6 : 1} opacity={solid ? 1 : open ? 0.5 : 0.65} stroke-dasharray={open ? '3 2' : undefined} />
       })}
+      {f.things.map((t, i) => <circle key={`t${i}`} cx={X(t.x)} cy={Y(t.y)} r="2" fill="var(--thing, #E8A33D)" />)}
     </svg>
   )
 }

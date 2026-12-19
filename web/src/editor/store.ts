@@ -57,10 +57,14 @@ export const ui = {
   /** The 3D paint brush: the last texture picked or sampled. */
   lastTexture: signal<{ name: string; flat: boolean } | null>(null),
 
-  dialog: signal<null | 'door' | 'find' | 'texture' | 'flat' | 'thing' | 'rename' | 'shortcuts' | 'prefabs' | 'about'>(null),
+  dialog: signal<null | 'door' | 'find' | 'texture' | 'flat' | 'thing' | 'rename' | 'shortcuts' | 'prefabs' | 'savePrefab' | 'about'>(null),
   /** What a texture/flat/thing picker writes to when a name is picked. */
   pickerTarget: signal<null | ((name: string) => void)>(null),
   clipboard: stored<MapFragment | null>('clipboard', null),
+  /** A pasted piece or prefab following the pointer until clicked down (BSP-1: doc.placement). */
+  placement: signal<MapFragment | null>(null),
+  /** The user's own prefabs (BSP-1 keeps them as JSON files in Application Support). */
+  myPrefabs: stored<MapFragment[]>('prefabs', []),
   issueSelected: signal<Issue | null>(null),
 }
 
